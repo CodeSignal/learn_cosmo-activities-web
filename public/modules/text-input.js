@@ -435,19 +435,30 @@ export function initTextInput({
     if (inSidePanel) {
       const scrollHost = elContainer;
 
+      // Assigning scrollLeft is itself a scroll of scrollHost, which aborts its in-flight smooth
+      // scroll (scroll-behavior: smooth), so only reset it when it is actually off.
+      const resetScrollLeft = () => {
+        if (scrollHost.scrollLeft !== 0) scrollHost.scrollLeft = 0;
+      };
+
       // Helper function to scroll input into view within the scroll host
       const scrollInputIntoView = (inputElement, behavior = 'smooth') => {
         if (!scrollHost) return;
 
         // Get bounding rects
         const inputRect = inputElement.getBoundingClientRect();
+        const questionRect = questionEl.getBoundingClientRect();
         const wrapperRect = scrollHost.getBoundingClientRect();
-        
-        // Check if this is the last question
-        const isLastQuestion = qIdx === textInput.questions.length - 1;
         
         // Calculate scroll padding (2rem = 32px)
         const scrollPadding = 2 * 16;
+
+        // Already in view: the whole question, Next button included, sits inside the padded
+        // visible area. Only the input has to when the question is too tall to fit there.
+        const visibleTop = wrapperRect.top + scrollPadding;
+        const visibleBottom = wrapperRect.bottom - scrollPadding;
+        const mustFit = questionRect.height > visibleBottom - visibleTop ? inputRect : questionRect;
+        if (mustFit.top >= visibleTop && mustFit.bottom <= visibleBottom) return;
         
         // Get maximum scroll position
         const maxScrollTop = scrollHost.scrollHeight - scrollHost.clientHeight;
@@ -456,52 +467,18 @@ export function initTextInput({
         const distanceFromWrapperTop = inputRect.top - wrapperRect.top;
         const currentScrollTop = scrollHost.scrollTop;
         const inputPositionInScrollContent = currentScrollTop + distanceFromWrapperTop;
-        
-        let targetScrollTop;
-        
-        // For the last question, always ensure it's visible
-        if (isLastQuestion) {
-          // For the last question, scroll to show it fully
-          const wrapperHeight = scrollHost.clientHeight;
-          const inputHeight = inputRect.height;
-          const inputBottomInContent = inputPositionInScrollContent + inputHeight;
-          
-          // Check if input extends beyond visible area
-          const inputTopVisible = inputRect.top >= wrapperRect.top;
-          const inputBottomVisible = inputRect.bottom <= wrapperRect.bottom;
-          
-          if (!inputTopVisible) {
-            // Input top is above visible area - scroll to show top with padding
-            targetScrollTop = inputPositionInScrollContent - scrollPadding;
-          } else if (!inputBottomVisible) {
-            // Input bottom is below visible area - scroll to show bottom
-            targetScrollTop = inputBottomInContent - wrapperHeight + scrollPadding;
-          } else {
-            // Input is visible, but for last question ensure it's positioned well
-            // Scroll to show input with padding at top
-            targetScrollTop = inputPositionInScrollContent - scrollPadding;
-          }
-          
-          // For last question, ensure we can scroll to maximum if needed
-          targetScrollTop = Math.max(0, Math.min(targetScrollTop, maxScrollTop));
-        } else {
-          // Normal case - check if visible first
-          const margin = 50;
-          const isVisible = inputRect.top >= (wrapperRect.top - margin) && 
-                           inputRect.bottom <= (wrapperRect.bottom + margin);
-          
-          if (!isVisible) {
-            // Scroll to show input with padding
-            targetScrollTop = inputPositionInScrollContent - scrollPadding;
-            targetScrollTop = Math.max(0, Math.min(targetScrollTop, maxScrollTop));
-          } else {
-            // Already visible, no need to scroll
-            return;
-          }
-        }
+
+        // Show the whole question (legend and prompt) from the top, as MCQ's Next does, but keep
+        // the input in view when the question is taller than the scroll host.
+        const questionPositionInScrollContent = currentScrollTop + questionRect.top - wrapperRect.top;
+        const questionScrollTop = Math.max(
+          questionPositionInScrollContent - scrollPadding,
+          inputPositionInScrollContent + inputRect.height + scrollPadding - scrollHost.clientHeight
+        );
+        const targetScrollTop = Math.max(0, Math.min(questionScrollTop, maxScrollTop));
         
         // Ensure no horizontal scroll before scrolling
-        scrollHost.scrollLeft = 0;
+        resetScrollLeft();
 
         // Perform the scroll
         scrollHost.scrollTo({
@@ -511,9 +488,7 @@ export function initTextInput({
         });
 
         // Ensure no horizontal scroll after scrolling (in case scrollTo doesn't work)
-        requestAnimationFrame(() => {
-          scrollHost.scrollLeft = 0;
-        });
+        requestAnimationFrame(resetScrollLeft);
       };
       
       // Check if this is the last question
@@ -524,7 +499,7 @@ export function initTextInput({
       input.scrollIntoView = function(options) {
         if (scrollHost) {
           // Prevent default browser scrolling and horizontal scroll
-          scrollHost.scrollLeft = 0;
+          resetScrollLeft();
           scrollInputIntoView(this, options?.behavior || 'smooth');
           // Don't call original - document is fixed so it can't scroll anyway
           return;
@@ -534,7 +509,6 @@ export function initTextInput({
 
       // Add focus handler to handle wrapper scrolling
       input.addEventListener('focus', (e) => {
-        // For the last question, always scroll to ensure it's visible
         // Use multiple delays to ensure layout is complete
         const scrollToInput = () => {
           if (scrollHost) {

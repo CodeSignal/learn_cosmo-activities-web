@@ -8,7 +8,7 @@ npm install
 npm run audit          # full audit matrix → evidence/report.json
 npm run a11y:ci        # Wave 0 floor set vs axe-baseline.json (shrink-only)
 WRITE_BASELINE=1 npm run a11y:ci   # rewrite the baseline after a fix
-npm run a11y:keyboard  # MCQ and matrix keyboard behavior (node:test)
+npm run a11y:keyboard  # MCQ, matrix, and text input Next keyboard behavior (node:test)
 ```
 
 Starts `npm run examples` if port 3000 is free, walks the scan matrix in light and dark, writes:
