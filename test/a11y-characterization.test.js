@@ -202,6 +202,8 @@ test('MCQ checked radio and checkbox keep a Highlight fill in forced colors', ()
 });
 
 test('Toolbar icons stay visible in forced colors', () => {
+  assert.match(read('public/components/toolbar.js'), /className = `icon \$\{icon\}`/);
+
   const icons = forcedColorsBlocks('public/design-system/components/icons/icons.css');
   assert.ok(icons.includes('.icon::before'));
   assert.match(icons, /forced-color-adjust:\s*preserve-parent-color;/);
