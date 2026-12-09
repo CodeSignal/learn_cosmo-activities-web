@@ -205,9 +205,10 @@ test('Toolbar icons stay visible in forced colors', () => {
   assert.match(read('public/components/toolbar.js'), /className = `icon \$\{icon\}`/);
 
   const icons = forcedColorsBlocks('public/design-system/components/icons/icons.css');
-  assert.ok(icons.includes('.icon::before'));
-  assert.match(icons, /forced-color-adjust:\s*preserve-parent-color;/);
-  assert.match(icons, /background-color:\s*currentColor\s*!important;/);
+  const iconRule = icons.match(/\.icon::before\s*\{([^}]*)\}/);
+  assert.ok(iconRule, 'forced-colors block has an .icon::before rule');
+  assert.match(iconRule[1], /forced-color-adjust:\s*preserve-parent-color;/);
+  assert.match(iconRule[1], /background-color:\s*currentColor\s*!important;/);
 });
 
 test('A1 characterization: learner document has lang and a main landmark', () => {
