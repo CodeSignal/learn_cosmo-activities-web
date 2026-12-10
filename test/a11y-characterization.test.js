@@ -182,13 +182,13 @@ test('MCQ options use a 2px offset focus-visible outline against the page', () =
   assert.match(css, /\.mcq-option input:focus-visible\s*\{[^}]*outline:\s*none/);
 });
 
-test('MCQ checked radio and checkbox keep a Highlight fill in forced colors', () => {
-  function forcedColorsBlocks(rel) {
-    const blocks = [...read(rel).matchAll(/@media \(forced-colors: active\)\s*\{([\s\S]*?\})\s*\}/g)].map((m) => m[1]);
-    assert.ok(blocks.length, `${rel} has a forced-colors block`);
-    return blocks.join('\n');
-  }
+function forcedColorsBlocks(rel) {
+  const blocks = [...read(rel).matchAll(/@media \(forced-colors: active\)\s*\{([\s\S]*?\})\s*\}/g)].map((m) => m[1]);
+  assert.ok(blocks.length, `${rel} has a forced-colors block`);
+  return blocks.join('\n');
+}
 
+test('MCQ checked radio and checkbox keep a Highlight fill in forced colors', () => {
   const mcq = forcedColorsBlocks('public/modules/mcq.css');
   assert.ok(mcq.includes('input[type="radio"]:checked ~ .mcq-option-card .input-radio-circle'));
   assert.ok(mcq.includes('input[type="checkbox"]:checked ~ .mcq-option-card .input-checkbox-box'));
@@ -199,6 +199,16 @@ test('MCQ checked radio and checkbox keep a Highlight fill in forced colors', ()
   assert.ok(ds.includes('.input-checkbox-checkmark::before'));
   assert.ok(ds.includes('.input-radio-dot::before'));
   assert.match(ds, /background-color:\s*HighlightText;/);
+});
+
+test('Toolbar icons stay visible in forced colors', () => {
+  assert.match(read('public/components/toolbar.js'), /className = `icon \$\{icon\}`/);
+
+  const icons = forcedColorsBlocks('public/design-system/components/icons/icons.css');
+  const iconRule = icons.match(/\.icon::before\s*\{([^}]*)\}/);
+  assert.ok(iconRule, 'forced-colors block has an .icon::before rule');
+  assert.match(iconRule[1], /forced-color-adjust:\s*preserve-parent-color;/);
+  assert.match(iconRule[1], /background-color:\s*currentColor\s*!important;/);
 });
 
 test('A1 characterization: learner document has lang and a main landmark', () => {
