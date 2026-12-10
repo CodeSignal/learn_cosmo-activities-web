@@ -3,7 +3,7 @@
 .global-toolbar {
   position: fixed;
   top: var(--UI-Spacing-spacing-ms, 16px);
-  right: 48px;
+  right: 68px;
   display: flex;
   gap: var(--UI-Spacing-spacing-xs, 8px);
   align-items: center;
